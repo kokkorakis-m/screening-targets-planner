@@ -1,0 +1,885 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Screening Targets Planner</title>
+<meta name="description" content="Set invitation and participation targets for breast, cervical, and colorectal cancer screening in Europe, and see the deaths averted and the colonoscopies required.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231d5fa8'/%3E%3Cpath d='M7 21h18M7 11h18' stroke='%23fff' stroke-width='2.5' stroke-linecap='round'/%3E%3Ccircle cx='20' cy='11' r='4' fill='%23fff'/%3E%3Ccircle cx='12' cy='21' r='4' fill='%23fff'/%3E%3C/svg%3E">
+<style>
+/* every color as a light and dark pair; data-theme, where a host page sets it, overrides the reader's setting */
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#ffffff, #10161d); --panel: light-dark(#f3f6fa, #19222c); --ink: light-dark(#121a24, #e9eff6);
+  --rule: light-dark(#d3dbe5, #313e4c); --line: light-dark(#7d8b9b, #8795a5); --track: light-dark(#dfe6ee, #2a3643);
+  --deaths: light-dark(#1d5fa8, #79b1f0); --col: light-dark(#9a5205, #eba55a); --colfill: light-dark(#b8650a, #c97f2e);
+  --on: light-dark(#ffffff, #0d141b);
+  --d0: light-dark(#eaf0f7, #1a2633); --d1: light-dark(#c9dcf0, #203f60); --d2: light-dark(#97bde3, #2b5d91);
+  --d3: light-dark(#5f98d1, #3f82c6); --d4: light-dark(#2f6fb6, #73ace9); --d5: light-dark(#15457f, #b9d9f8);
+  --c0: light-dark(#f8efe4, #2a2118); --c1: light-dark(#f3d9b9, #523614); --c2: light-dark(#e9b87c, #7f511b);
+  --c3: light-dark(#d6903f, #b26f22); --c4: light-dark(#aa5e0d, #dd9a4e); --c5: light-dark(#743c04, #f5cd9c);
+  --t0: light-dark(#0d141b, #ffffff); --t1: light-dark(#0d141b, #ffffff); --t2: light-dark(#0d141b, #ffffff);
+  --t3: light-dark(#0d141b, #0d141b); --t4: light-dark(#ffffff, #0d141b); --t5: light-dark(#ffffff, #0d141b);
+  --serif: ui-serif, "Iowan Old Style", Charter, "Palatino Linotype", Palatino, Georgia, Cambria, "Noto Serif", serif;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+}
+@supports not (background: light-dark(#fff, #000)) {
+  :root { color-scheme: light; --bg: #ffffff; --panel: #f3f6fa; --ink: #121a24; --rule: #d3dbe5; --line: #7d8b9b; --track: #dfe6ee; --deaths: #1d5fa8; --col: #9a5205; --colfill: #b8650a; --on: #ffffff; --d0: #eaf0f7; --d1: #c9dcf0; --d2: #97bde3; --d3: #5f98d1; --d4: #2f6fb6; --d5: #15457f; --c0: #f8efe4; --c1: #f3d9b9; --c2: #e9b87c; --c3: #d6903f; --c4: #aa5e0d; --c5: #743c04; --t0: #0d141b; --t1: #0d141b; --t2: #0d141b; --t3: #0d141b; --t4: #ffffff; --t5: #ffffff; }
+}
+:root[data-theme=light] { color-scheme: light; }
+:root[data-theme=dark] { color-scheme: dark; }
+* { box-sizing: border-box; min-width: 0; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 var(--sans); font-variant-numeric: tabular-nums; }
+[hidden] { display: none !important; }
+a { color: var(--deaths); text-underline-offset: 3px; }
+:focus-visible { outline: 3px solid var(--deaths); outline-offset: 2px; border-radius: 4px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.skip { position: absolute; left: -999px; top: 8px; background: var(--bg); padding: 8px 14px; z-index: 9; }
+.skip:focus { left: 12px; }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 0 28px; }
+h1, h2 { font-family: var(--serif); font-weight: 600; line-height: 1.2; margin: 0; }
+h1 { font-size: 27px; letter-spacing: -.01em; }
+h2 { font-size: 19px; }
+button, select, input { font: inherit; color: inherit; }
+
+.top { display: flex; align-items: baseline; justify-content: space-between; gap: 20px; padding-top: 22px; }
+.top .brand { color: inherit; text-decoration: none; }
+.lede { margin: 6px 0 22px; }
+
+.grid { display: grid; grid-template-columns: 352px minmax(0, 1fr); gap: 0 48px; align-items: start; }
+.controls { grid-column: 1; grid-row: 1 / span 9; position: sticky; top: 14px; background: var(--panel); border-radius: 14px; padding: 18px 20px 20px; }
+.grid > section:not(.controls) { grid-column: 2; }
+
+.chips { display: grid; gap: 6px; margin: 10px 0 0; }
+.chip { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; text-align: left; border: 1px solid var(--line); background: var(--bg); border-radius: 9px; padding: 7px 12px; cursor: pointer; line-height: 1.3; }
+.chip b { font-size: 15.5px; }
+.chip span { font-size: 14px; }
+.chip:hover { border-color: var(--deaths); }
+.chip[aria-pressed=true] { background: var(--deaths); border-color: var(--deaths); color: var(--on); }
+
+.lab { margin: 18px 0 0; }
+.sl { margin: 8px 0 0; }
+.sl-row { display: flex; justify-content: space-between; gap: 10px; }
+.sl-row output { font-weight: 650; text-align: right; }
+.rail { position: relative; padding-bottom: 15px; }
+input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 26px; margin: 0; background: none; cursor: pointer; display: block; position: relative; z-index: 1; }
+input[type=range]::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(to right, var(--deaths) var(--f, 0%), var(--rule) var(--f, 0%)); }
+input[type=range]::-moz-range-track { height: 6px; border-radius: 3px; background: linear-gradient(to right, var(--deaths) var(--f, 0%), var(--rule) var(--f, 0%)); }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; margin-top: -7px; border-radius: 50%; background: var(--deaths); border: 3px solid var(--panel); box-shadow: 0 0 0 1.5px var(--deaths); }
+input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: var(--deaths); border: 3px solid var(--panel); box-shadow: 0 0 0 1.5px var(--deaths); }
+input[type=range]:focus-visible { outline-offset: 0; }
+.mark { position: absolute; bottom: 0; transform: translateX(-50%); font-size: 13px; line-height: 1; padding-top: 7px; background: linear-gradient(var(--ink), var(--ink)) top center / 2px 6px no-repeat; }
+.today { font-size: 13px; margin: 5px 0 0; }
+.key { font-size: 14px; margin: 12px 0 0; }
+
+.place { display: inline-block; position: relative; max-width: 100%; }
+.place select { -webkit-appearance: none; appearance: none; border: 0; border-bottom: 2px solid var(--deaths); background: none; font: 600 25px/1.25 var(--serif); padding: 0 34px 3px 0; max-width: 100%; cursor: pointer; text-overflow: ellipsis; }
+.place select option, .place select optgroup { font: 16px var(--sans); background: var(--bg); color: var(--ink); }
+.place::after { content: ""; position: absolute; right: 7px; top: 10px; width: 9px; height: 9px; border: solid var(--deaths); border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); pointer-events: none; }
+
+.big { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 36px; margin: 14px 0 0; }
+.big strong { display: block; font-size: 52px; line-height: 1.05; letter-spacing: -.02em; font-weight: 700; }
+.big .d strong { color: var(--deaths); }
+.big .c strong { color: var(--col); }
+.big b { display: block; margin-top: 3px; }
+.big div > span { display: block; font-size: 14px; }
+.big small { display: block; font-size: 14px; min-height: 21px; }
+.lines { margin: 10px 0 0; }
+.lines p { margin: 3px 0 0; }
+
+.b { margin-top: 34px; }
+.hd { display: flex; justify-content: space-between; align-items: baseline; gap: 8px 20px; flex-wrap: wrap; }
+.sw { list-style: none; display: flex; flex-wrap: wrap; gap: 2px 18px; margin: 0; padding: 0; font-size: 14px; }
+.sw li, .legend li { display: flex; align-items: center; gap: 8px; }
+.sw i { width: 14px; height: 14px; border-radius: 3px; flex: none; }
+
+.bars { margin: 8px 0 0; padding: 0; list-style: none; }
+.bars li { display: grid; grid-template-columns: 92px minmax(0, 1fr) 74px; gap: 14px; align-items: center; margin: 8px 0; }
+.t { display: block; height: 16px; position: relative; }
+.t i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 0 4px 4px 0; }
+.max { background: var(--track); }
+.now { background: var(--deaths); }
+.n { text-align: right; font-weight: 650; }
+
+table { width: 100%; border-collapse: collapse; margin-top: 6px; }
+th, td { padding: 7px 0 7px 16px; text-align: right; font-weight: 400; border-bottom: 1px solid var(--rule); }
+th:first-child, td:first-child { text-align: left; padding-left: 0; }
+thead th { font-size: 14px; font-weight: 650; vertical-align: bottom; }
+.nw, .reg .link { white-space: nowrap; }
+.link { border: 0; background: none; padding: 0; color: var(--deaths); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; text-align: left; }
+.reg td { width: 38%; }
+.cell { display: grid; grid-template-columns: minmax(0, 1fr) 82px; gap: 12px; align-items: center; }
+.cell i { height: 10px; border-radius: 0 3px 3px 0; display: block; }
+.d .cell i { background: var(--deaths); }
+.c .cell i { background: var(--colfill); }
+.sum th, .sum td { font-weight: 650; border-bottom: 0; }
+
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; }
+.seg button { border: 0; background: var(--bg); padding: 6px 13px; cursor: pointer; font-size: 15px; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button[aria-pressed=true] { background: var(--deaths); color: var(--on); font-weight: 650; }
+.seg button.c[aria-pressed=true] { background: var(--col); color: var(--on); }
+.seg button:focus-visible { outline-offset: -4px; }
+.map { display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 1fr); gap: 18px 36px; margin-top: 14px; }
+.tiles { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; }
+.tile { aspect-ratio: 1; border: 0; border-radius: 7px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 650; cursor: pointer; padding: 0; }
+.tile.none, .legend .none { background: none; box-shadow: inset 0 0 0 1px var(--line); }
+.tile:hover, .tile[aria-pressed=true] { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--ink); }
+.read { min-height: 76px; margin: 0; }
+.read b { font: 600 19px/1.3 var(--serif); display: block; }
+.legend { list-style: none; margin: 14px 0 0; padding: 0; font-size: 14px; }
+.legend li { margin: 3px 0; }
+.legend i { width: 18px; height: 18px; border-radius: 4px; flex: none; }
+
+.folds { margin-top: 30px; border-bottom: 1px solid var(--rule); }
+details { border-top: 1px solid var(--rule); }
+summary { cursor: pointer; padding: 13px 0; font-weight: 650; list-style: none; display: flex; justify-content: space-between; }
+summary::-webkit-details-marker { display: none; }
+summary::after { content: ""; width: 9px; height: 9px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); margin: 4px 6px 0 0; flex: none; }
+details[open] summary::after { transform: rotate(-135deg); margin-top: 9px; }
+.fold { padding: 0 0 20px; }
+.fold dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px 32px; margin: 4px 0 0; }
+.fold dl div { display: flex; flex-direction: column-reverse; justify-content: flex-end; }
+.fold dt { font-size: 15px; }
+.fold dd { margin: 0; font-weight: 650; font-size: 17px; }
+.fold dd span { display: inline-block; }
+.fold dd.ci { font-weight: 400; font-size: 14px; margin-bottom: 3px; }
+.scroll { overflow-x: auto; }
+th button { border: 0; background: none; padding: 0; font: inherit; font-weight: 650; cursor: pointer; text-align: inherit; }
+th[aria-sort] button::after { content: ""; display: inline-block; border: 5px solid transparent; margin-left: 5px; }
+th[aria-sort=descending] button::after { border-top-color: currentColor; vertical-align: -3px; }
+th[aria-sort=ascending] button::after { border-bottom-color: currentColor; vertical-align: 3px; }
+.act { border: 1px solid var(--line); background: var(--bg); border-radius: 9px; padding: 6px 13px; cursor: pointer; font-size: 15px; }
+.act:hover { border-color: var(--deaths); }
+
+footer { margin: 28px 0 40px; font-size: 14px; }
+footer p { margin: 0 0 10px; }
+.status { padding: 40px 0 80px; }
+.methods { padding: 14px 0 20px; }
+.methods h2 { margin: 24px 0 6px; }
+.methods p { margin: 0 0 10px; }
+.methods dl { columns: 2; column-gap: 44px; margin: 6px 0 0; }
+.methods dl div { break-inside: avoid; padding-bottom: 12px; }
+.methods dt { font-weight: 650; }
+.methods dd { margin: 0; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 44px; }
+.print-only { display: none; }
+
+@media (max-width: 900px) {
+  .wrap { padding: 0 18px; }
+  h1 { font-size: 22px; }
+  .top { padding-top: 16px; }
+  .lede { margin-bottom: 10px; }
+  .grid { display: flex; flex-direction: column; align-items: stretch; }
+  .result { order: -1; position: sticky; top: 0; z-index: 3; background: var(--bg); padding: 8px 0 10px; border-bottom: 1px solid var(--rule); margin-bottom: 14px; }
+  .controls { position: static; padding: 16px 16px 18px; }
+  .controls :is(button, input), .b button, .folds :is(button, summary) { scroll-margin-top: 230px; }
+  .chip { padding: 10px 12px; }
+  .cancers { margin-top: 18px; }
+  .big { gap: 4px 16px; margin-top: 8px; }
+  .big strong { font-size: clamp(26px, 8.5vw, 34px); }
+  .big b { font-size: 14.5px; line-height: 1.3; }
+  .big small { font-size: 13px; }
+  .place select { font-size: 21px; }
+  .place::after { top: 7px; }
+  .map { grid-template-columns: 1fr; }
+  .tiles { max-width: 460px; }
+  .read { min-height: 0; }
+  .legend { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; max-width: 460px; }
+  .legend li:first-child { grid-column: 1 / -1; }
+  .reg td { width: auto; }
+  .cell { grid-template-columns: 1fr; }
+  .cell i { display: none; }
+  .bars li { grid-template-columns: 82px minmax(0, 1fr) 62px; gap: 10px; }
+  .two { grid-template-columns: 1fr; }
+  .methods dl { columns: 1; }
+}
+@media (min-width: 901px) and (max-width: 1060px) { .big strong { font-size: 40px; } .map { grid-template-columns: 1fr; } .tiles { max-width: 420px; } }
+@media (max-height: 720px) { .controls { position: static; } }
+@media (max-height: 520px) { .result { position: static; } .controls :is(button, input), .b button, .folds :is(button, summary) { scroll-margin-top: 0; } }
+@media (max-width: 400px) { .tile { font-size: 12.5px; border-radius: 6px; } .seg button { padding: 6px 10px; } }
+@media print {
+  :root { color-scheme: light; }
+  .controls, .seg, .act, .skip, #nav { display: none !important; }
+  .print-only { display: block; }
+  details:not([open]) { display: none; }
+  .grid { display: block; }
+  .result { position: static; border: 0; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the planner</a>
+<div class="wrap">
+  <header>
+    <div class="top">
+      <h1><a class="brand" id="home" href="./">Screening Targets Planner</a></h1>
+      <a id="nav" href="?view=methods">Methods</a>
+    </div>
+    <p class="lede" id="lede">Set targets for breast, cervical, and colorectal cancer screening in Europe, and see the deaths averted and the colonoscopies required.</p>
+  </header>
+  <main id="main" tabindex="-1">
+    <noscript><p class="status">The planner works out its numbers in the browser. Turn on JavaScript to use it.</p></noscript>
+    <p id="status" class="status" role="status"></p>
+    <div id="planner" class="grid" hidden>
+      <section class="controls" aria-labelledby="h-targets">
+        <h2 id="h-targets">Targets</h2>
+        <div class="chips" role="group" aria-label="Scenarios">
+          <button type="button" class="chip" data-sc="S1"><b>90% invited</b><span>EU target</span></button>
+          <button type="button" class="chip" data-sc="S2p"><b>Higher participation</b><span>guideline levels</span></button>
+          <button type="button" class="chip" data-sc="S2"><b>Both</b><span>90% and guideline levels</span></button>
+          <button type="button" class="chip" data-sc="S0"><b>Today</b><span>no change</span></button>
+        </div>
+        <p class="lab" id="l-inv"><b>Invited</b>, of all eligible people</p>
+        <div id="s-inv" role="group" aria-labelledby="l-inv"></div>
+        <p class="today" id="t-inv"></p>
+        <p class="lab" id="l-part"><b>Taking part</b>, of those invited</p>
+        <div id="s-part" role="group" aria-labelledby="l-part"></div>
+        <p class="key">The marks are the EU target and the <a id="guide" href="?view=methods">European guideline levels</a>.</p>
+      </section>
+
+      <section class="result" id="result" tabindex="-1" aria-label="Result">
+        <span class="place"><select id="place" aria-label="Country or region"></select></span>
+        <p class="print-only" id="print-targets"></p>
+        <div class="big">
+          <div class="d"><strong id="n-deaths"></strong><b>more deaths averted per year</b><span id="t-deaths">reached after 23 to 34 years</span><small id="u-deaths"></small></div>
+          <div class="c"><strong id="n-col"></strong><b>more colonoscopies per year</b><span id="t-col">for colorectal screening, once targets are met</span><small id="u-col"></small></div>
+        </div>
+      </section>
+
+      <section class="cancers" aria-labelledby="h-bars">
+        <div class="lines"><p id="ratio" hidden></p><p id="now"></p></div>
+        <div class="hd b"><h2 id="h-bars">More deaths averted, by cancer type</h2>
+          <ul class="sw"><li><i class="now"></i>with these targets</li><li><i class="max"></i>if everyone eligible were screened</li></ul></div>
+        <ul class="bars" id="bars"></ul>
+      </section>
+
+      <section class="b" aria-labelledby="h-reg">
+        <h2 id="h-reg">EU regions</h2>
+        <table class="reg"><thead><tr><th scope="col">Region</th><th scope="col">More deaths averted per year</th><th scope="col">More colonoscopies per year</th></tr></thead><tbody id="reg"></tbody></table>
+        <p id="reg-note"></p>
+      </section>
+
+      <section class="b" aria-labelledby="h-map">
+        <div class="hd"><h2 id="h-map">Countries</h2>
+          <div class="seg" role="group" aria-label="Color the map by"><button type="button" data-by="deaths">Deaths averted</button><button type="button" class="c" data-by="col">Colonoscopies</button></div></div>
+        <div class="map">
+          <div class="tiles" id="tiles" role="group" aria-label="Map of countries. Arrow keys move between them."></div>
+          <div><p class="read" id="read"></p><ul class="legend" id="legend"></ul></div>
+        </div>
+      </section>
+
+      <section class="folds" aria-label="More results">
+        <details id="f-harms"><summary>Harms</summary><div class="fold"><dl id="harms"></dl></div></details>
+        <details id="f-new"><summary>Lung and prostate screening</summary><div class="fold"><dl id="newer"></dl></div></details>
+        <details id="f-table"><summary>Table of all countries</summary><div class="fold"><p><button type="button" class="act" id="csv">Download CSV</button> <span id="csv-done" role="status"></span></p>
+          <div class="scroll"><table id="ctable"><thead><tr id="chead"></tr></thead><tbody id="cbody"></tbody></table></div></div></details>
+      </section>
+    </div>
+
+    <article id="methods" class="methods" hidden>
+      <h1 id="m-title" tabindex="-1">Methods</h1>
+      <div class="two">
+        <section><h2>What the numbers mean</h2>
+          <p>The deaths averted are the breast, cervical, and colorectal cancer deaths that the chosen targets would avert per year, beyond those that today’s screening averts now and later. They are counted at full effect, 23 years after a change in screening for breast, 25 for colorectal, and 34 for cervical cancer. They apply to the population of 2023 and are not a forecast for a calendar year. The study’s main result for the EU target, 14,400 deaths per year in the EU-27, adds the 8,070 that today’s screening will avert later. Numbers are rounded, so parts may not add up to the total.</p>
+          <p>The colonoscopies come on top of today’s. They follow a positive stool test or, in Poland, are the screening test itself, and are required every year once the targets are met. Programs that also offer colonoscopy, in Czechia, Germany, and Slovakia, count as stool-test programs. Later surveillance colonoscopies are not counted.</p>
+          <p>Each target applies in every country and never lowers today’s level. Because today’s figures are uncertain, a target near or below them can still avert some deaths. Where a country has no organized program, an invitation target starts one. Its participation is the median of programs for the same cancer in the same UN subregion (for Eastern Europe, in all 43 countries) or, where higher, the participation target.</p></section>
+        <section><h2>Model</h2>
+          <p>The planner uses the model of the accompanying study. It combines cancer deaths in 2023, today’s screening coverage, and published or assumed effects of screening in 20,000 simulations. Among people screened in programs, breast cancer deaths fall on average by 30% with <a href="https://doi.org/10.1016/S0140-6736(12)61611-0">mammography</a>, cervical cancer deaths by 79% with cytology (studies in <a href="https://doi.org/10.1016/j.ejca.2019.12.013">Finland, Denmark</a>, and <a href="https://doi.org/10.1038/bjc.2016.290">England</a>) or 87% with testing for <a href="https://doi.org/10.1016/S0140-6736(13)62218-7">human papillomavirus</a> (HPV; extrapolated from cancer incidence), and colorectal cancer deaths by 29% with a fecal immunochemical test or 50% with <a href="https://doi.org/10.1056/NEJMoa2208375">colonoscopy</a>. Screening outside programs is assumed to be 75% as effective on average. The four buttons under Targets show the results of the study. For other targets, the intervals are approximate and marked “about.”</p>
+          <p>The effect of the fecal immunochemical test, the stool test of most colorectal programs, is an assumption, because no European trial with long follow-up has measured it against no screening. It is adjusted for the share of people in each country who have a colonoscopy after a positive test. The intervals leave out uncertainty in the model’s structure and in the handling of coverage figures. Other choices gave averages of 4,400 to 7,980 deaths averted per year in the EU-27 at 90% invited, against 6,370 here. The study did not estimate false-positive results, treatment of precancerous lesions, costs, or endoscopy capacity.</p></section>
+      </div>
+      <h2>Definitions</h2>
+      <dl>
+        <div><dt>EU target</dt><dd>Inviting 90% of eligible people to breast, cervical, and colorectal cancer screening by 2025, set by <a href="https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:52021DC0044">Europe’s Beating Cancer Plan</a>.</dd></div>
+        <div id="d-guide"><dt>European guideline levels</dt><dd>Participation among those invited of 75% for <a href="https://publications.iarc.who.int/Non-Series-Publications/Other-Non-Series-Publications/European-Guidelines-For-Quality-Assurance-In-Breast-Cancer-Screening-And-Diagnosis-4th-Edition-2006">breast (2006)</a> and 65% for <a href="https://doi.org/10.1055/s-0032-1309788">colorectal (2012)</a> screening, the desirable levels of the European quality assurance guidelines, and of 70% for <a href="https://doi.org/10.1016/j.pvr.2015.06.006">cervical (2015)</a> screening, their acceptable level. They are not EU targets.</dd></div>
+        <div><dt>Eligible people</dt><dd>Women aged 50 to 69 years for breast, women aged 30 to 65 for cervical, and women and men aged 50 to 74 for colorectal screening.</dd></div>
+        <div><dt>Today’s screening</dt><dd>Organized programs, screening outside them, and colonoscopy for any reason. Its benefit is still building up, because many programs are recent and screening averts deaths only years after the first screen. Invitation and participation are for the latest year available, mostly 2018 to 2023. France’s cervical program invites only women not screened recently. It counts here as inviting all women, of whom 7% are screened through it. This raises the share invited and lowers participation in the EU-27 and the Western EU.</dd></div>
+        <div><dt>95% interval</dt><dd>The 95% uncertainty interval, which holds the middle 95% of the simulations.</dd></div>
+        <div><dt>Overdiagnosed cancers</dt><dd>Cancers found by screening that would never have caused symptoms or death. For breast screening, the range uses 0.5 and 3.0 overdiagnosed cancers per death averted, from the <a href="https://doi.org/10.1258/jms.2012.012077">EUROSCREEN Working Group</a> and the <a href="https://doi.org/10.1016/S0140-6736(12)61611-0">Independent UK Panel</a>.</dd></div>
+        <div><dt>EU regions</dt><dd>Northern EU is Denmark, Estonia, Finland, Ireland, Latvia, Lithuania, and Sweden. Western EU is Austria, Belgium, France, Germany, Luxembourg, and the Netherlands. Southern EU is Croatia, Cyprus, Greece, Italy, Malta, Portugal, Slovenia, and Spain. Eastern EU is Bulgaria, Czechia, Hungary, Poland, Romania, and Slovakia.</dd></div>
+        <div><dt>Europe (42 countries)</dt><dd>All countries of the study except Ukraine, which is shown on its own because of the war. Serbia includes Kosovo, as in the Global Burden of Disease Study 2023.</dd></div>
+        <div><dt>No organized program</dt><dd>The country has no program, or one without personal invitations or usable national figures, as in Poland for breast and cervical cancer and in Lithuania for all three.</dd></div>
+        <div><dt>est.</dt><dd>Estimated by the study, because the program reports no usable value.</dd></div>
+        <div><dt>Rates per 100,000</dt><dd>Per 100,000 women and men aged 50 to 74 in 2023, not age-standardized. No rate is shown where fewer than 10 deaths per year are expected at the ages at which the three programs mainly avert deaths, as in San Marino.</dd></div>
+        <div><dt>Lung and prostate screening</dt><dd>Results of the study for one choice of ages, invitation, and participation each. The targets do not change them, and the totals leave them out.</dd></div>
+      </dl>
+      <div class="two">
+        <section><h2>Data</h2>
+          <p>Deaths and population are from the <a href="https://vizhub.healthdata.org/gbd-results/">Global Burden of Disease Study 2023</a>. Source: Institute for Health Metrics and Evaluation. Used with permission. All rights reserved. The estimates here derive from them and may be used for non-commercial purposes only.</p>
+          <p>Today’s screening is from national program reports, the <a href="https://www.oecd.org/en/about/projects/eu-country-cancer-profiles-2025.html">EU Country Cancer Profiles 2025</a>, <a href="https://doi.org/10.2908/HLTH_PS_PREV">Eurostat</a>, the European Health Interview Survey 2019 (<a href="https://ec.europa.eu/eurostat/databrowser/view/hlth_ehis_pa7e/default/table">mammography</a>, <a href="https://ec.europa.eu/eurostat/databrowser/view/hlth_ehis_pa8e/default/table">cervical smear</a>, <a href="https://ec.europa.eu/eurostat/databrowser/view/hlth_ehis_pa5e/default/table">stool test</a>, and <a href="https://ec.europa.eu/eurostat/databrowser/view/hlth_ehis_pa6e/default/table">colonoscopy</a>), <a href="https://doi.org/10.1038/s41591-023-02315-6">CanScreen5</a>, and other published sources, which the paper will list by country.</p>
+          <p>The results behind the planner are in its data files: <a href="data/presets.json">the scenarios of the study</a>, <a href="data/grid.json">averages at all targets</a>, <a href="data/constants.json">today’s screening</a>, <a href="data/sims.bin">2,000 simulations</a> with <a href="data/sims.json">their layout</a>, and <a href="data/readme.txt">a description of each file</a>.</p></section>
+        <section><h2>Citation</h2>
+          <p id="cite">Screening Targets Planner, version 1.0. Built December 22, 2026.</p>
+          <p><button type="button" class="act" id="copycite">Copy citation</button> <span id="cited" role="status"></span></p>
+          <p>The planner accompanies a modeling study of cancer screening in 43 European countries. The manuscript is in preparation.</p></section>
+      </div>
+      <p><a id="back" href="./">Back to the planner</a></p>
+    </article>
+  </main>
+  <footer><p id="foot">Screening Targets Planner, version 1.0, built December 22, 2026. Averages and 95% uncertainty intervals from a modeling study (manuscript in preparation). Deaths are from the Global Burden of Disease Study 2023, Institute for Health Metrics and Evaluation, used with permission.</p>
+    <p id="share" hidden><button type="button" class="act" id="copy">Copy link</button> <span id="copied" role="status"></span></p></footer>
+</div>
+<p id="say" class="sr" aria-live="polite"></p>
+<script>
+(() => {
+  'use strict';
+  const PROGS = ['breast', 'cervical', 'colorectal'];
+  const LABEL = { breast: 'Breast', cervical: 'Cervical', colorectal: 'Colorectal' };
+  const PKEY = { breast: 'pb', cervical: 'pc', colorectal: 'pcr' };
+  const NK = 21;                                  // grid steps 0 to 20 (0, 5%, ..., 100%); step 0 keeps today's value
+  const NODES = Array.from({ length: NK }, (_, k) => k / 20);
+  const GUIDE = { breast: 15, cervical: 14, colorectal: 13 };
+  const INV_STEPS = [0, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20];                 // as today, 50% to 100%
+  const PART_STEPS = [0, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20];    // as today, 30% to 100%
+  const OD = { uk: 3.0, es: 0.5 };
+  const EUROPE = 'Europe (42, excluding Ukraine)';
+  const EU = [['EU-27, Northern Europe', 'Northern EU', 'eu-north'], ['EU-27, Western Europe', 'Western EU', 'eu-west'],
+    ['EU-27, Southern Europe', 'Southern EU', 'eu-south'], ['EU-27, Eastern Europe', 'Eastern EU', 'eu-east']];
+  const ISO2 = { ALB: 'AL', AND: 'AD', AUT: 'AT', BEL: 'BE', BGR: 'BG', BIH: 'BA', BLR: 'BY', CHE: 'CH', CYP: 'CY', CZE: 'CZ', DEU: 'DE',
+    DNK: 'DK', ESP: 'ES', EST: 'EE', FIN: 'FI', FRA: 'FR', GBR: 'UK', GRC: 'EL', HRV: 'HR', HUN: 'HU', IRL: 'IE', ISL: 'IS', ITA: 'IT',
+    LTU: 'LT', LUX: 'LU', LVA: 'LV', MCO: 'MC', MDA: 'MD', MKD: 'MK', MLT: 'MT', MNE: 'ME', NLD: 'NL', NOR: 'NO', POL: 'PL', PRT: 'PT',
+    ROU: 'RO', RUS: 'RU', SMR: 'SM', SRB: 'RS', SVK: 'SK', SVN: 'SI', SWE: 'SE', UKR: 'UA' };
+  const SHORT = { MDA: 'Moldova', RUS: 'Russia' };
+  const TILE = { ISL: [1, 1], NOR: [5, 1], SWE: [6, 1], FIN: [7, 1], IRL: [2, 2], GBR: [3, 2], DNK: [5, 2], EST: [7, 2], NLD: [4, 3],
+    DEU: [5, 3], POL: [6, 3], LVA: [7, 3], RUS: [8, 3], BEL: [3, 4], LUX: [4, 4], CZE: [5, 4], SVK: [6, 4], LTU: [7, 4], BLR: [8, 4],
+    FRA: [3, 5], CHE: [4, 5], AUT: [5, 5], HUN: [6, 5], ROU: [7, 5], UKR: [8, 5], AND: [2, 6], MCO: [3, 6], ITA: [4, 6], SVN: [5, 6],
+    HRV: [6, 6], SRB: [7, 6], MDA: [8, 6], PRT: [1, 7], ESP: [2, 7], SMR: [4, 7], BIH: [5, 7], MNE: [6, 7], BGR: [7, 7], MLT: [4, 8],
+    ALB: [5, 8], MKD: [6, 8], GRC: [7, 8], CYP: [8, 8] };
+  const CUTS = { deaths: [2.5, 5, 10, 20, 40], col: [100, 200, 400, 800, 1600] };    // per 100,000 people aged 50 to 74
+  const MINUS = '\u2212';
+  const FRAMED = window.top !== window.self;      // shown inside another page, where downloads and links to this address fail
+  const $ = (id) => document.getElementById(id);
+  const all = (q) => document.querySelectorAll(q);
+  const el = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) { e.className = cls; } e.append(...kids); return e; };
+  const own = (o, k) => k != null && Object.prototype.hasOwnProperty.call(o, k);
+  const group = (s) => s.replace(/^(-?)(\d+)/, (all, sign, d) => sign + d.replace(/\B(?=(\d{3})+(?!\d))/g, ','));
+  // fixed decimals, ties to even (toFixed breaks exact ties away from zero)
+  function fixed(x, d) {
+    const s = x.toFixed(d);
+    const ext = Math.abs(x).toFixed(Math.min(100, d + 30));
+    const dot = ext.indexOf('.');
+    const keep = d === 0 ? ext.slice(0, dot) : ext.slice(0, dot + 1 + d);
+    const rest = ext.slice(dot + 1 + d);
+    if (/^50*$/.test(rest) && /[02468]$/.test(keep)) { return (x < 0 ? '-' : '') + keep; }
+    return s;
+  }
+  // one number as the study prints it: 3 significant figures from 1,000, whole numbers from 100, one decimal from 10,
+  // two below; a fixed number of decimals for ratios
+  function one(v, digits) {
+    if (v == null || !Number.isFinite(v)) { return null; }
+    let s;
+    if (digits != null) {
+      s = group(fixed(v, digits));
+    } else {
+      const a = Math.abs(v);
+      if (a >= 1000) {
+        let k = Math.floor(Math.log10(a));
+        if (10 ** (k + 1) <= a) { k += 1; } else if (10 ** k > a) { k -= 1; }
+        const unit = 10 ** (k - 2);
+        const q = v / unit;
+        let r = Math.round(q);
+        if (Math.abs(q - Math.trunc(q)) === 0.5) { r = 2 * Math.round(q / 2); }
+        s = group(String(r * unit));
+      } else if (a >= 100) {
+        s = group(fixed(v, 0));
+      } else if (a >= 10) {
+        s = fixed(v, 1);
+      } else {
+        s = fixed(v, 2);
+      }
+    }
+    return s.replace(/[-0.,]/g, '') === '' ? '0' : s;
+  }
+  const disp = (s) => (s == null ? '' : s.replace(/^-/, MINUS));
+  const num = (v, digits) => disp(one(v, digits));
+  $('status').textContent = 'Loading';
+  const S = { C: null, P: null, G: null, sims: null, simsState: 'idle', byIso: {}, unitIsos: {}, unitIdx: {}, sc: 'S1',
+    ctl: { inv: 18, p: { breast: 0, cervical: 0, colorectal: 0 } }, gains: null, unitSums: new Map(), memo: new Map(),
+    place: 'EU-27', by: 'deaths', view: 'planner', sort: ['name', 1], hover: '' };
+  const stateKey = () => [S.ctl.inv].concat(PROGS.map((k) => S.ctl.p[k])).join('|');
+  const SCEN = { S0: [0, 0], S1: [18, 0], S2p: [0, 1], S2: [18, 1], S6: [20, 2] };
+  const setScenario = (id) => { const [i, g] = SCEN[id]; S.ctl.inv = i; for (const k of PROGS) { S.ctl.p[k] = g === 1 ? GUIDE[k] : g === 2 ? 20 : 0; } };
+  function scenario() {
+    for (const id of Object.keys(SCEN)) {
+      const [i, g] = SCEN[id];
+      if (S.ctl.inv === i && PROGS.every((k) => S.ctl.p[k] === (g === 1 ? GUIDE[k] : g === 2 ? 20 : 0))) { return id; }
+    }
+    return '';
+  }
+  async function getJSON(path) {
+    const res = await fetch(path);
+    if (!res.ok) { throw new Error('HTTP ' + res.status); }
+    return res.json();
+  }
+  async function getBin(path) {
+    const res = await fetch(path);
+    if (!res.ok) { throw new Error('HTTP ' + res.status); }
+    return res.arrayBuffer();
+  }
+  // the 2,000 simulations, as data/model.js reads them (shares stored as whole numbers over 65,535)
+  function parseSims(layout, ab) {
+    if (new Uint8Array(new Uint16Array([1]).buffer)[0] !== 1) { throw new Error('big-endian platform'); }
+    if (ab.byteLength !== layout.total_bytes) { throw new Error('sims.bin has the wrong size'); }
+    const raw = {};
+    for (const b of layout.blocks) {
+      const T = b.dtype === 'float32' ? Float32Array : b.dtype === 'uint16' ? Uint16Array : null;
+      if (T === null) { throw new Error('unknown type'); }
+      raw[b.name] = new T(ab, b.offset, b.length);
+    }
+    const countries = layout.countries;
+    const entries = {};
+    layout.entries.forEach((e, k) => {
+      if (!entries[e.program]) { entries[e.program] = []; }
+      entries[e.program].push({ iso3: e.iso3, hasProgram: e.has_program, row: e.row, entry: k, c: countries.indexOf(e.iso3) });
+    });
+    const colonoscopyProgram = new Uint8Array(countries.length);
+    for (const iso of layout.colonoscopy_program) { colonoscopyProgram[countries.indexOf(iso)] = 1; }
+    return { n: layout.n_sims, countries, raw, entries, colonoscopyProgram };
+  }
+  function loadSims() {
+    if (S.simsState === 'loading' || S.simsState === 'ready') { return; }
+    S.simsState = 'loading';
+    Promise.all([getJSON('data/sims.json'), getBin('data/sims.bin')]).then(([layout, ab]) => {
+      S.sims = parseSims(layout, ab);
+      for (const u of Object.keys(S.unitIsos)) { S.unitIdx[u] = S.unitIsos[u].map((iso) => S.sims.countries.indexOf(iso)); }
+      S.simsState = 'ready';
+    }).catch(() => { S.simsState = 'failed'; }).then(() => { S.memo.clear(); if (!S.sc && S.view === 'planner') { intervals(); } });
+  }
+  // ------------------------------------------------------------------ the model (the arithmetic of data/model.js)
+  // Per-simulation gains of every country under the current targets: within each simulation invitation coverage becomes
+  // max(target, current) and participation likewise; without a program, a new program invites the target share at
+  // max(participation target, reference participation) and replaces screening outside programs where it covers more.
+  function gains() {
+    const key = stateKey();
+    if (S.gains && S.gains.key === key) { return S.gains; }
+    const sims = S.sims;
+    const n = sims.n;
+    const C = sims.countries.length;
+    const raw = sims.raw;
+    const out = { key, newScreening: {}, delayed: {} };
+    const rise = new Float64Array(C * n);               // added effective coverage of colorectal screening
+    for (const prog of PROGS) {
+      const it = NODES[S.ctl.inv];
+      const pt = NODES[S.ctl.p[prog]];
+      const ns = new Float64Array(C * n);
+      const dl = new Float64Array(C * n);
+      const colorectal = prog === 'colorectal';
+      for (const e of sims.entries[prog]) {
+        const c = e.c;
+        const a0 = e.entry * n;
+        const r0 = e.row * n;
+        const b0 = c * n;
+        for (let s = 0; s < n; s += 1) { dl[b0 + s] = raw.delayed_gain[a0 + s]; }
+        if (e.hasProgram) {
+          for (let s = 0; s < n; s += 1) {
+            const i = raw.invitation[r0 + s] / 65535;
+            const p = raw.participation[r0 + s] / 65535;
+            const lo = raw.lambda_o[r0 + s] / 65535;
+            const ip = i * p;
+            const uCur = ip + lo * (1 - ip);
+            const ipS = Math.max(it, i) * Math.max(pt, p);
+            const uS = ipS + lo * (1 - ipS);
+            const du = Math.max(uS, uCur) - uCur;
+            ns[b0 + s] = raw.A[a0 + s] * du;
+            if (colorectal) { rise[b0 + s] = du; }
+          }
+        } else {
+          for (let s = 0; s < n; s += 1) {
+            const lsv = raw.survey_lambda[r0 + s] / 65535;
+            const pref = raw.reference_participation[r0 + s] / 65535;
+            const uS = Math.max(lsv, it * Math.max(pt, pref));
+            const du = Math.max(uS, lsv) - lsv;
+            ns[b0 + s] = raw.A[a0 + s] * du;
+            if (colorectal) { rise[b0 + s] = du; }
+          }
+        }
+      }
+      out.newScreening[prog] = ns;
+      out.delayed[prog] = dl;
+    }
+    const col = new Float64Array(C * n);
+    const perf = new Float64Array(C * n);
+    const bleed = new Float64Array(C * n);
+    for (let c = 0; c < C; c += 1) {
+      const w = sims.colonoscopyProgram[c] ? n : 0;     // screening colonoscopy in a colonoscopy program
+      for (let s = 0; s < n; s += 1) {
+        const k = c * n + s;
+        const v = rise[k] * raw.colonoscopy_load[k];
+        col[k] = v;
+        perf[k] = v * raw.perforation_rate[w + s];
+        bleed[k] = v * raw.bleeding_rate[w + s];
+      }
+    }
+    out.colonoscopies = col;
+    out.perforations = perf;
+    out.bleeding = bleed;
+    S.gains = out;
+    S.unitSums = new Map();
+    return out;
+  }
+  function sumOver(values, n, idx) {
+    const out = new Float64Array(n);
+    for (const c of idx) { for (let s = 0; s < n; s += 1) { out[s] += values[c * n + s]; } }
+    return out;
+  }
+  function addArrays(...arrays) {
+    const out = new Float64Array(arrays[0].length);
+    for (const a of arrays) { for (let s = 0; s < out.length; s += 1) { out[s] += a[s]; } }
+    return out;
+  }
+  // quantile of sorted values by linear interpolation
+  function quantileSorted(x, q) {
+    const n = x.length;
+    const vi = (n - 1) * q;
+    if (vi >= n - 1) { return x[n - 1]; }
+    if (vi < 0) { return x[0]; }
+    const lo = Math.floor(vi);
+    const t = vi - lo;
+    const a = x[lo];
+    const d = x[lo + 1] - a;
+    return t >= 0.5 ? x[lo + 1] - d * (1 - t) : a + d * t;
+  }
+  function interval(values) {
+    const v = Float64Array.from(values).filter(Number.isFinite);
+    v.sort();
+    return [quantileSorted(v, 2.5 / 100), quantileSorted(v, 97.5 / 100)];
+  }
+  // per-simulation totals of a unit, summed within simulations (programs in the order breast, cervical, colorectal)
+  function unitArray(unit, kind, prog) {
+    const g = gains();                      // first, so that sums of earlier targets are never reused
+    const key = unit + '|' + kind + '|' + prog;
+    if (S.unitSums.has(key)) { return S.unitSums.get(key); }
+    const n = S.sims.n;
+    const idx = S.unitIdx[unit];
+    let a;
+    if (prog === 'bcc') {
+      a = addArrays(...PROGS.map((k) => unitArray(unit, kind, k)));
+    } else if (kind === 'new') {
+      a = sumOver(g.newScreening[prog], n, idx);
+    } else {
+      a = sumOver(g[HARM[kind]], n, idx);
+    }
+    S.unitSums.set(key, a);
+    return a;
+  }
+  const HARM = { col: 'colonoscopies', perf: 'perforations', bleed: 'bleeding' };
+  // ------------------------------------------------------------------ values shown
+  function P(prog, sc, unit, meas) {
+    const v = S.P.values[prog][sc][unit][meas];
+    return { m: v[0], lo: v[1], hi: v[2], approx: false };
+  }
+  function sumGrid(prog, meas, isos) {
+    const node = S.ctl.inv * NK + S.ctl.p[prog];
+    let s = 0;
+    for (const iso of isos) { s += S.G.programs[prog][meas][iso][node]; }
+    return s;
+  }
+  // exact means over the 20,000 simulations, from grid.json
+  function gridMean(unit, kind, prog) {
+    const isos = S.unitIsos[unit];
+    if (kind === 'od') { return OD[prog] * gridMean(unit, 'new', 'breast'); }
+    if (kind === 'new') {
+      return prog === 'bcc' ? PROGS.reduce((t, k) => t + sumGrid(k, 'new_screening_gain', isos), 0) : sumGrid(prog, 'new_screening_gain', isos);
+    }
+    return sumGrid('colorectal', HARM[kind], isos);
+  }
+  // approximate 95% uncertainty interval from the 2,000 simulations
+  function simInterval(unit, kind, prog) {
+    if (kind === 'od') {
+      const q = interval(unitArray(unit, 'new', 'breast'));
+      return [OD[prog] * q[0], OD[prog] * q[1]];
+    }
+    return interval(unitArray(unit, kind, prog));
+  }
+  function compute(unit, kind, prog) {
+    const sc = S.sc;
+    if (sc === 'S0') { return { m: 0, lo: 0, hi: 0, approx: false }; }
+    if (sc) {
+      if (kind === 'new') { return P(prog, sc, unit, 'new_screening'); }
+      if (kind === 'od') { return P('breast', sc, unit, prog === 'uk' ? 'overdiagnosed_uk_panel' : 'overdiagnosed_euroscreen'); }
+      return P('colorectal', sc, unit, HARM[kind]);
+    }
+    const m = gridMean(unit, kind, prog);
+    if (S.simsState !== 'ready') { return { m, lo: null, hi: null, approx: true, pending: S.simsState !== 'failed' }; }
+    const q = simInterval(unit, kind, prog);
+    return { m, lo: q[0], hi: q[1], approx: true };
+  }
+  // key: new:<program or bcc>, col, perf, bleed, od:uk, od:es
+  function val(unit, key) {
+    const ck = unit + '|' + key;
+    if (!S.memo.has(ck)) { const [kind, prog = ''] = key.split(':'); S.memo.set(ck, compute(unit, kind, prog)); }
+    return S.memo.get(ck);
+  }
+  // the mean alone, without the interval, so that sliders stay instant
+  const mean = (unit, kind, prog) => (S.sc ? compute(unit, kind, prog || '').m : gridMean(unit, kind, prog || ''));
+  const deaths = (u) => mean(u, 'new', 'bcc');
+  const colon = (u) => mean(u, 'col');
+  const isCountry = (u) => own(S.byIso, u);
+  const region = (u) => EU.find((e) => e[0] === u);
+  const name = (u) => (isCountry(u) ? SHORT[u] || S.byIso[u].name : region(u) ? region(u)[1] : u === EUROPE ? 'Europe (42 countries)' : u);
+  const slug = (u) => (isCountry(u) ? u : region(u) ? region(u)[2] : u === EUROPE ? 'europe' : '');
+  // per 100,000 people aged 50 to 74: the study's rate at full coverage times the share of that result reached here
+  const rate = (u, by) => {
+    const full = S.byIso[u].per_100k_full_coverage[by === 'col' ? 'colonoscopies' : 'deaths'];
+    if (full == null) { return null; }
+    return full * (by === 'col' ? colon(u) / P('colorectal', 'S6', u, 'colonoscopies').m : deaths(u) / P('bcc', 'S6', u, 'new_screening').m);
+  };
+  function range(T) {
+    if (T.pending) { return ['interval loading']; }
+    const lo = one(T.lo); const hi = one(T.hi);
+    if (lo == null || hi == null) { return ['interval not loaded']; }
+    if (lo === hi && lo === '0') { return []; }
+    return ['95% interval ' + (T.approx ? 'about ' : ''), el('span', 'nw', disp(lo) + ' to ' + disp(hi))];
+  }
+  // today's share invited or taking part: a country's own value; in a group, the share of its eligible people invited
+  // and the share of the people invited who take part
+  function today(u, prog, kind) {
+    const cp = S.C.country_programs[prog];
+    if (isCountry(u)) { return cp[u].has_program ? { x: cp[u][kind], est: ['imputed', 'by design'].includes(cp[u][kind + '_status']) } : null; }
+    return { x: S.C.aggregates_today[u][prog][kind], est: false };
+  }
+  const pct = (x) => Math.round(x * 100) + '%';
+  const share = (t) => pct(t.x) + (t.est ? ' est.' : '');
+
+  // ------------------------------------------------------------------ controls
+  const sliders = {};
+  function sliderText(id, step) {
+    if (id === 'inv') { return step ? step * 5 + '%' : 'As today'; }
+    const t = today(S.place, id, 'participation');
+    if (!t) { return S.ctl.inv ? 'New program, ' + pct(Math.max(step / 20, S.C.country_programs[id][S.place].reference_participation)) : 'No organized program'; }
+    if (!step) { return 'As today, ' + share(t); }
+    if (t.x >= step / 20) { return isCountry(S.place) ? share(t) + ' today' : 'At least ' + step * 5 + '%'; }
+    return share(t) + ' \u2192 ' + step * 5 + '%';
+  }
+  function slider(box, id, label, steps, mark, get, set) {
+    const at = (k) => k / (steps.length - 1);
+    const r = el('input'); Object.assign(r, { type: 'range', id: 'r-' + id, min: 0, max: steps.length - 1, step: 1 });
+    const lab = el('label', '', label); lab.htmlFor = r.id;
+    const out = el('output'); out.id = 'o-' + id; out.setAttribute('aria-live', 'off'); out.setAttribute('for', r.id);
+    const tick = el('span', 'mark', mark * 5 + '%'); tick.setAttribute('aria-hidden', 'true');
+    tick.style.left = 'calc(10px + (100% - 20px) * ' + at(steps.indexOf(mark)) + ')';
+    r.addEventListener('input', () => { set(steps[+r.value]); changed(); });
+    box.append(el('div', 'sl', el('div', 'sl-row', lab, out), el('div', 'rail', r, tick)));
+    sliders[id] = () => {
+      const k = steps.indexOf(get()); r.value = k; r.style.setProperty('--f', at(k) * 100 + '%');
+      out.textContent = sliderText(id, get()); r.setAttribute('aria-valuetext', out.textContent.replace('\u2192', 'to'));
+    };
+  }
+  function buildControls() {
+    slider($('s-inv'), 'inv', 'All three cancers', INV_STEPS, 18, () => S.ctl.inv, (v) => { S.ctl.inv = v; });
+    for (const k of PROGS) { slider($('s-part'), k, LABEL[k], PART_STEPS, GUIDE[k], () => S.ctl.p[k], (v) => { S.ctl.p[k] = v; }); }
+    all('.chip').forEach((b) => b.addEventListener('click', () => { setScenario(b.dataset.sc); changed(true); }));
+    all('.seg button').forEach((b) => b.addEventListener('click', () => { S.by = b.dataset.by; render(); address(false); }));
+    const group = (label, items) => { const g = el('optgroup'); g.label = label; g.append(...items.map(([v, t]) => new Option(t, v))); $('place').append(g); };
+    group('Europe', [['EU-27', 'EU-27'], [EUROPE, name(EUROPE)]]);
+    group('EU regions', EU);
+    group('Countries', Object.keys(S.byIso).map((i) => [i, name(i)]).sort((a, b) => a[1].localeCompare(b[1], 'en')));
+    $('place').addEventListener('change', () => go($('place').value));
+  }
+  let timer = 0;
+  function changed(now) {
+    S.sc = scenario(); S.memo.clear();
+    if (!S.sc) { loadSims(); }
+    render(!now);
+    clearTimeout(timer);
+    timer = setTimeout(() => { if (!now) { render(); } address(false); $('say').textContent = summary(); }, now ? 0 : 160);
+  }
+  function intervals() { $('u-deaths').replaceChildren(...range(val(S.place, 'new:bcc'))); $('u-col').replaceChildren(...range(val(S.place, 'col'))); }
+  const summary = () => name(S.place) + ', ' + num(deaths(S.place)) + ' more deaths averted and ' + num(colon(S.place)) + ' more colonoscopies per year';
+
+  // ------------------------------------------------------------------ results
+  const bar = (cls, f) => { const i = el('i', cls); i.style.width = Math.max(0, f) * 100 + '%'; return i; };
+  const placeButton = (u) => { const b = el('button', 'link', name(u)); b.type = 'button'; b.addEventListener('click', () => go(u, true)); return b; };
+  const rowHead = (u) => { const th = el('th', '', placeButton(u)); th.scope = 'row'; return th; };
+  function render(fast) {
+    if (S.view !== 'planner') { return; }
+    const u = S.place;
+    Object.values(sliders).forEach((f) => f());
+    all('.chip').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.sc === S.sc)));
+    $('place').value = u;
+    $('n-deaths').textContent = num(deaths(u));
+    $('n-col').textContent = num(colon(u));
+    for (const id of ['u-deaths', 'u-col']) { $(id).style.opacity = fast ? 0 : ''; }
+    if (!fast) { intervals(); }
+    for (const id of ['t-deaths', 't-col']) { $(id).hidden = S.sc === 'S0'; }
+    const has = PROGS.filter((k) => today(u, k, 'invitation')); const none = PROGS.filter((k) => !today(u, k, 'invitation')).map((k) => LABEL[k].toLowerCase());
+    $('t-inv').textContent = 'Today: ' + has.map((k) => LABEL[k].toLowerCase() + ' ' + share(today(u, k, 'invitation'))).join(', ')
+      + (none.length ? (has.length ? '; no organized program for ' + none.join(' or ') + ' cancer' : 'no organized program') : '');
+    // comparison with the EU invitation target, and what today's screening averts
+    const ref = P('bcc', 'S1', u, 'new_screening').m; const times = deaths(u) / ref;
+    $('ratio').hidden = !(S.sc !== 'S1' && S.sc !== 'S0' && ref >= 1 && times >= 1.05);
+    $('ratio').textContent = num(times, 1) + ' times as many deaths averted as with 90% invited alone (' + num(ref) + ').';
+    const nowDeaths = P('bcc', 'S0', u, 'averted_now').m; const later = P('bcc', 'S1', u, 'delayed').m;
+    $('now').textContent = 'Not counted above, today’s screening averted ' + num(nowDeaths) + ' deaths in 2023' + (later >= 0.5 ? ' and will avert ' + num(later) + ' more per year at full effect.' : '.');
+    // by cancer: filled part under these targets, full bar if everyone eligible were screened
+    const full = (k) => P(k, 'S6', u, 'new_screening').m; const top = Math.max(...PROGS.map(full), 1e-9);
+    $('bars').replaceChildren(...PROGS.map((k) => { const v = mean(u, 'new', k);
+      return el('li', '', el('span', '', LABEL[k]), el('span', 't', bar('max', full(k) / top), bar('now', v / top)), el('span', 'n', num(v))); }));
+    regions(); map();
+    if (!fast) { for (const id of Object.keys(FOLDS)) { if ($(id).open) { FOLDS[id](); } } }
+    const low = (id) => $('o-' + id).textContent.replace(/^(As today|New program), (.*)$/, '$1 ($2)').replace(/^[AN]/, (c) => c.toLowerCase());
+    $('print-targets').textContent = 'Targets: invited, ' + low('inv') + '; taking part, ' + PROGS.map((k) => LABEL[k].toLowerCase() + ' ' + low(k)).join(', ') + '.';
+    document.title = (u === 'EU-27' ? '' : name(u) + ' · ') + 'Screening Targets Planner';
+  }
+  function regions() {
+    const md = Math.max(...EU.map((e) => deaths(e[0])), 1e-9); const mc = Math.max(...EU.map((e) => colon(e[0])), 1e-9);
+    const cell = (cls, v, top) => el('td', cls, el('span', 'cell', bar('', top ? v / top : 0), el('span', '', num(v))));
+    $('reg').replaceChildren(...EU.map((e) => el('tr', '', rowHead(e[0]), cell('d', deaths(e[0]), md), cell('c', colon(e[0]), mc))),
+      el('tr', 'sum', rowHead('EU-27'), cell('d', deaths('EU-27'), 0), cell('c', colon('EU-27'), 0)));
+    $('reg-note').textContent = colon('POL') > 0 ? 'Of the colonoscopies in the Eastern EU, ' + num(colon('POL')) + ' are in Poland, whose program uses colonoscopy as the screening test.' : '';
+  }
+  const bin = (x, by) => (x <= 0 ? 0 : CUTS[by].filter((c) => x >= c).length);
+  function buildMap() {
+    for (const iso of Object.keys(TILE)) {
+      const b = el('button', 'tile', ISO2[iso]); b.type = 'button'; b.dataset.iso = iso; b.tabIndex = -1;
+      b.style.gridColumn = TILE[iso][0]; b.style.gridRow = TILE[iso][1];
+      b.addEventListener('click', () => go(iso, true));
+      b.addEventListener('mouseenter', () => { S.hover = iso; read(); }); b.addEventListener('focus', () => { S.hover = iso; read(); });
+      b.addEventListener('mouseleave', () => { S.hover = ''; read(); }); b.addEventListener('blur', () => { S.hover = ''; read(); });
+      b.addEventListener('keydown', (e) => {
+        const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+        if (!step) { return; }
+        e.preventDefault(); const [x, y] = TILE[iso]; let best = null; let bd = 1e9;
+        for (const o of Object.keys(TILE)) {
+          const dx = TILE[o][0] - x; const dy = TILE[o][1] - y; const f = dx * step[0] + dy * step[1]; const s = Math.abs(dx * step[1]) + Math.abs(dy * step[0]);
+          if (f > 0 && f + 2.5 * s < bd) { bd = f + 2.5 * s; best = o; }
+        }
+        if (best) { all('.tile').forEach((q) => { q.tabIndex = q.dataset.iso === best ? 0 : -1; }); document.querySelector('[data-iso=' + best + ']').focus(); }
+      });
+      $('tiles').append(b);
+    }
+    document.querySelector('[data-iso=DEU]').tabIndex = 0;
+  }
+  function map() {
+    const v = S.by === 'col' ? 'c' : 'd'; let hidden = false;
+    all('.tile').forEach((t) => {
+      const iso = t.dataset.iso; const x = rate(iso, S.by); const b = x == null ? null : bin(x, S.by); hidden = hidden || b == null;
+      t.classList.toggle('none', b == null);
+      t.style.background = b == null ? '' : 'var(--' + v + b + ')'; t.style.color = b == null ? '' : 'var(--t' + b + ')';
+      t.setAttribute('aria-pressed', String(iso === S.place));
+      t.setAttribute('aria-label', name(iso) + ', ' + (S.by === 'col' ? num(colon(iso)) + ' more colonoscopies' : num(deaths(iso)) + ' more deaths averted') + ' per year' + (x == null ? '' : ', ' + num(x) + ' per 100,000'));
+    });
+    all('.seg button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.by === S.by)));
+    const c = CUTS[S.by].map((x) => num(x, x % 1 ? 1 : 0));
+    const lab = ['under ' + c[0]].concat(c.slice(0, -1).map((x, i) => x + ' to ' + c[i + 1]), [c[4] + ' or more']);
+    const item = (i, t) => el('li', '', i, t);
+    $('legend').replaceChildren(el('li', '', 'More per year, per 100,000 people aged 50 to 74'),
+      ...lab.map((t, i) => { const s = el('i'); s.style.background = 'var(--' + v + i + ')'; return item(s, t); }), ...(hidden ? [item(el('i', 'none'), 'rate not shown, too few deaths')] : []));
+    read();
+  }
+  function read() {
+    const iso = S.hover || (isCountry(S.place) ? S.place : ''); const p = $('read');
+    if (!iso) { p.replaceChildren('Select a country to see its result.'); return; }
+    const x = rate(iso, S.by);
+    p.replaceChildren(el('b', '', name(iso)), (S.by === 'col' ? num(colon(iso)) + ' more colonoscopies per year' : num(deaths(iso)) + ' more deaths averted per year') + (x == null ? '' : ', ' + num(x) + ' per 100,000'));
+  }
+  const facts = (id, list) => $(id).replaceChildren(...list.map(([dd, dt, ci]) => el('div', '', el('dt', '', dt), ...(ci ? [el('dd', 'ci', ...ci)] : []), el('dd', '', ...[].concat(dd)))));
+  function harms() {
+    const T = (k) => num(val(S.place, k).m);
+    facts('harms', [[T('perf') + ' and ' + T('bleed'), 'more perforations and bleeding events per year, from the colonoscopies'],
+      [T('od:es') + ' to ' + T('od:uk'), 'more overdiagnosed breast cancers per year, by two published ratios']]);
+  }
+  function newer() {
+    const v = (prog, sc, od, dt) => { const x = S.P.values[prog][sc][S.place]; const a = x.additional; const b = x[od]; const r = (y) => el('span', 'nw', num(y[1]) + ' to ' + num(y[2]));
+      return [[el('span', '', num(a[0]) + ' more deaths averted,'), ' ', el('span', '', num(b[0]) + ' more cancers overdiagnosed')], dt, ['95% intervals ', r(a), ' and ', r(b)]]; };
+    facts('newer', [v('lung', 'S3', 'overdiagnosed', 'per year after 13 years of lung cancer screening by low-dose computed tomography (CT) of people aged 50 to 74 who smoke or quit in the past 15 years and have smoked at least 20 pack-years (such as a pack a day for 20 years), 90% invited and 50% taking part'),
+      v('prostate', 'S4', 'overdiagnosed_mri_pathway', 'per year after 26 years of prostate cancer screening of men aged 55 to 69 by a blood test for prostate-specific antigen (PSA), with magnetic resonance imaging (MRI) before any biopsy, 90% invited and 60% taking part')]);
+  }
+  const COLS = [['name', 'Country'], ['d', 'More deaths averted per year'], ['dr', 'Deaths averted per 100,000 aged 50 to 74'],
+    ['c', 'More colonoscopies per year'], ['cr', 'Colonoscopies per 100,000 aged 50 to 74']];
+  function ctable() {
+    const [k, dir] = S.sort;
+    $('chead').replaceChildren(...COLS.map(([id, t], i) => {
+      const b = el('button', '', t); b.type = 'button'; const th = el('th', '', b); th.scope = 'col';
+      if (id === k) { th.setAttribute('aria-sort', dir > 0 ? 'ascending' : 'descending'); }
+      b.addEventListener('click', () => { S.sort = [id, id === k ? -dir : id === 'name' ? 1 : -1]; ctable(); $('chead').children[i].firstChild.focus(); });
+      return th;
+    }));
+    const rows = Object.keys(S.byIso).map((i) => ({ i, name: name(i), d: deaths(i), dr: rate(i, 'deaths'), c: colon(i), cr: rate(i, 'col') }));
+    rows.sort((a, b) => (k === 'name' ? a.name.localeCompare(b.name, 'en') * dir : (a[k] == null) - (b[k] == null) || (a[k] - b[k]) * dir));
+    $('cbody').replaceChildren(...rows.map((r) => el('tr', '', rowHead(r.i), ...['d', 'dr', 'c', 'cr'].map((id) => el('td', '', r[id] == null ? 'not shown' : num(r[id]))))));
+  }
+  const FOLDS = { 'f-harms': harms, 'f-new': newer, 'f-table': ctable };      // filled when opened
+  // the table as a file, or on the clipboard where the page is framed and cannot start a download
+  let later = 0;
+  function exportTable() {
+    if (!S.sc && S.simsState === 'loading') { $('csv-done').textContent = 'Preparing'; clearTimeout(later); later = setTimeout(exportTable, 250); return; }
+    const f = (x) => (x == null ? '' : String(one(x)).replace(/,/g, '')); const target = (s) => (s ? s * 5 + '%' : 'as today');
+    const rows = [['Place', 'Invited', 'Taking part, breast', 'Taking part, cervical', 'Taking part, colorectal', 'More deaths averted per year', 'Deaths averted, lower 95% limit',
+      'Deaths averted, upper 95% limit', 'Deaths averted per 100,000 aged 50 to 74', 'More colonoscopies per year', 'Colonoscopies, lower 95% limit',
+      'Colonoscopies, upper 95% limit', 'Colonoscopies per 100,000 aged 50 to 74', 'More perforations per year', 'More bleeding events per year', 'Intervals']];
+    for (const u of ['EU-27'].concat(EU.map((e) => e[0]), EUROPE, Object.keys(S.byIso).sort((a, b) => name(a).localeCompare(name(b), 'en')))) {
+      const d = val(u, 'new:bcc'); const c = val(u, 'col'); const per = (by) => (isCountry(u) ? f(rate(u, by)) : '');
+      rows.push([name(u), target(S.ctl.inv), ...PROGS.map((k) => target(S.ctl.p[k])), f(d.m), f(d.lo), f(d.hi), per('deaths'), f(c.m), f(c.lo), f(c.hi), per('col'), f(val(u, 'perf').m), f(val(u, 'bleed').m),
+        d.lo == null ? 'not loaded' : d.approx ? 'approximate, 2,000 simulations' : 'study, 20,000 simulations']);
+    }
+    if (FRAMED) { copyText(rows.map((r) => r.join('\t')).join('\n'), 'csv-done'); return; }
+    const q = (x) => (/[",\n]/.test(x) ? '"' + String(x).replace(/"/g, '""') + '"' : x); const a = el('a');
+    a.href = URL.createObjectURL(new Blob(['\ufeff' + rows.map((r) => r.map(q).join(',')).join('\r\n') + '\r\n'], { type: 'text/csv;charset=utf-8' }));
+    a.download = 'screening-targets.csv'; document.body.append(a); a.click(); a.remove(); $('csv-done').textContent = 'Downloaded';
+  }
+  function copyText(t, id) {
+    const done = (ok) => { $(id).textContent = ok ? 'Copied' : 'Copying is blocked in this browser'; };
+    if (navigator.clipboard) { navigator.clipboard.writeText(t).then(() => done(true), () => done(false)); } else { done(false); }
+  }
+
+  // ------------------------------------------------------------------ address and views
+  function query(view) {
+    const q = new URLSearchParams();
+    if (view === 'methods') { q.set('view', 'methods'); }
+    if (slug(S.place)) { q.set('place', slug(S.place)); }
+    if (S.sc !== 'S1') { q.set('inv', S.ctl.inv ? S.ctl.inv * 5 : 'now'); for (const k of PROGS) { if (S.ctl.p[k]) { q.set(PKEY[k], S.ctl.p[k] * 5); } } }
+    if (S.by === 'col') { q.set('map', 'colonoscopies'); }
+    const s = q.toString(); return s ? '?' + s : './';
+  }
+  function address(push) {
+    for (const id of ['copied', 'csv-done', 'cited']) { $(id).textContent = ''; }
+    if (push && query(S.view) === (location.search || './')) { push = false; }
+    try { history[push ? 'pushState' : 'replaceState'](null, '', query(S.view)); } catch (e) { /* a framed page may not change its address */ }
+    $('nav').href = query(S.view === 'methods' ? 'planner' : 'methods'); $('guide').href = query('methods');
+    for (const id of ['home', 'back']) { $(id).href = query('planner'); }
+  }
+  function readAddress() {
+    const q = new URLSearchParams(location.search); const pl = q.get('place') || ''; const iso = pl.toUpperCase(); const low = pl.toLowerCase();
+    S.place = own(S.byIso, iso) ? iso : low === 'europe' ? EUROPE : (EU.find((e) => e[2] === low) || ['EU-27'])[0];
+    const step = (v, steps, other) => { const k = Math.round(Number(v || NaN) / 5); return steps.includes(k) ? k : other; };
+    S.ctl.inv = q.get('inv') === 'now' ? 0 : step(q.get('inv'), INV_STEPS, 18);
+    for (const k of PROGS) { S.ctl.p[k] = step(q.get(PKEY[k]), PART_STEPS, 0); }
+    S.by = q.get('map') === 'colonoscopies' ? 'col' : 'deaths'; S.view = q.get('view') === 'methods' ? 'methods' : 'planner';
+    S.sc = scenario(); S.memo.clear(); if (!S.sc) { loadSims(); }
+  }
+  function show(focus) {
+    const m = S.view === 'methods';
+    for (const id of ['planner', 'lede', 'foot']) { $(id).hidden = m; }
+    $('nav').textContent = m ? 'Back to the planner' : 'Methods';
+    $('methods').hidden = !m; $('share').hidden = m || FRAMED;
+    if (m) { document.title = 'Methods · Screening Targets Planner'; if (focus) { $('m-title').focus(); } } else { render(); if (focus) { $('main').focus({ preventScroll: true }); } }
+    if (focus) { window.scrollTo(0, 0); }
+  }
+  function go(u, up) { S.place = u; S.hover = ''; if (!S.sc) { loadSims(); } render(); address(true); $('say').textContent = summary(); if (up && document.activeElement === document.body) { $('result').focus({ preventScroll: true }); } if (up && $('result').getBoundingClientRect().top < -1) { window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); } }
+  const view = (v, to) => (e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) { return; } e.preventDefault(); S.view = v || (S.view === 'methods' ? 'planner' : 'methods'); address(true); show(true); if (to) { $(to).tabIndex = -1; $(to).focus(); $(to).scrollIntoView(); } };
+
+  Promise.all(['constants', 'presets', 'grid'].map((f) => getJSON('data/' + f + '.json'))).then(([C, P0, G]) => {
+    S.C = C; S.P = P0; S.G = G;
+    for (const c of C.countries) { S.byIso[c.iso3] = c; S.unitIsos[c.iso3] = [c.iso3]; }
+    Object.assign(S.unitIsos, C.aggregates);
+    readAddress(); buildControls(); buildMap();
+    $('nav').addEventListener('click', view('')); $('guide').addEventListener('click', view('methods', 'd-guide'));
+    for (const id of ['home', 'back']) { $(id).addEventListener('click', view('planner')); }
+    window.addEventListener('popstate', () => { const was = S.view; readAddress(); show(false); address(false); if (S.view !== was) { $(S.view === 'methods' ? 'm-title' : 'main').focus({ preventScroll: true }); } });
+    for (const id of Object.keys(FOLDS)) { $(id).addEventListener('toggle', () => { if ($(id).open) { FOLDS[id](); } }); }
+    if (FRAMED) { $('csv').textContent = 'Copy table'; }
+    $('csv').addEventListener('click', exportTable);
+    $('copy').addEventListener('click', () => copyText(location.href, 'copied'));
+    $('cite').textContent += (FRAMED ? '' : ' ' + location.origin + location.pathname.replace(/index\.html$/, '') + '.')
+      + ' Accessed ' + new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }) + '.';
+    $('copycite').addEventListener('click', () => copyText($('cite').textContent, 'cited'));
+    $('status').hidden = true; address(false); show(false);
+  }).catch(() => { $('status').textContent = 'The data did not load. Please reload the page.'; });
+})();
+</script>
+</body>
+</html>
